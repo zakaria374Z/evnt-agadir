@@ -8,15 +8,20 @@ use App\Http\Controllers\EvenementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupervisionController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Evenement;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/evenements');
 
-Route::middleware('auth')->group(function () {
+// "auth" : connecté. EnsureUserIsActive : un compte bloqué est déconnecté.
+Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
+    // Breeze redirige vers "dashboard" après la connexion
     Route::redirect('/dashboard', '/evenements')->name('dashboard');
 
+    // --- Socle : mes demandes (tous les rôles) ---
+    // Ces routes doivent être AVANT la resource (sinon "archives" serait pris pour un identifiant)
     Route::get('evenements/archives', [EvenementController::class, 'archives'])->name('evenements.archives');
     Route::patch('evenements/{evenement}/archive', [EvenementController::class, 'archive'])->name('evenements.archive');
     Route::patch('evenements/{evenement}/restore', [EvenementController::class, 'restore'])
@@ -26,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('evenements', EvenementController::class)->except(['destroy']);
     Route::resource('evenements.etapes', EtapeController::class)->shallow()->except(['index', 'show']);
 
+    // --- Agent ---
     Route::get('dossiers', [DossierController::class, 'index'])
         ->name('dossiers.index')
         ->can('viewAny', Evenement::class);
@@ -33,6 +39,7 @@ Route::middleware('auth')->group(function () {
         ->name('etapes.avis')
         ->can('review', 'etape');
 
+    // --- Admin ---
     Route::get('supervision', [SupervisionController::class, 'index'])
         ->name('supervision.index')
         ->can('viewAll', Evenement::class);
@@ -49,8 +56,20 @@ Route::middleware('auth')->group(function () {
     Route::post('utilisateurs', [UserController::class, 'store'])
         ->name('users.store')
         ->can('create', User::class);
+    Route::get('utilisateurs/{user}/gerer', [UserController::class, 'edit'])
+        ->name('users.edit')
+        ->can('update', 'user');
+    Route::put('utilisateurs/{user}', [UserController::class, 'update'])
+        ->name('users.update')
+        ->can('update', 'user');
     Route::patch('utilisateurs/{user}/role', [UserController::class, 'updateRole'])
         ->name('users.role')
+        ->can('update', 'user');
+    Route::patch('utilisateurs/{user}/mot-de-passe', [UserController::class, 'updatePassword'])
+        ->name('users.password')
+        ->can('update', 'user');
+    Route::patch('utilisateurs/{user}/blocage', [UserController::class, 'toggleBlock'])
+        ->name('users.block')
         ->can('update', 'user');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// Le champ "role" n'est volontairement PAS fillable : personne ne peut se donner un rôle à l'inscription.
+// "role", "blocked_at" et "admin_note" ne sont volontairement PAS fillable :
+// seul l'administrateur les modifie, par affectation directe dans le controller.
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -29,6 +30,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
             'role'              => UserRole::class,
+            'blocked_at'        => 'datetime',
         ];
     }
 
@@ -45,5 +47,10 @@ class User extends Authenticatable
     public function isAgent(): bool
     {
         return $this->role === UserRole::Agent;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
     }
 }
